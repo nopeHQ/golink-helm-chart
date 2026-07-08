@@ -1,0 +1,47 @@
+# Production values for the `roses` Talos cluster (bittern-puffin.ts.net).
+# Contains NO secrets — the Tailscale auth key lives in an externally-managed
+# cluster Secret (see ./create-secret.sh) referenced via
+# config.authKey.existingSecretName. Safe to commit.
+#
+# golink joins the tailnet directly as its own node (tsnet) and registers as
+# `go`, so it's reached at http://go/ (https://go.bittern-puffin.ts.net). It does
+# NOT use the Tailscale operator / ingress-pg. Because this tailnet has Tailnet
+# Lock enabled, the golink node is locked out until you sign it once — see README.
+#
+# Deploy:  helm upgrade --install golink . -n golink --create-namespace \
+#            -f ./deploy/roses/values.yaml
+---
+config:
+  authKey:
+    # Join the tailnet using a TS auth key from the externally-managed Secret
+    # (created by ./create-secret.sh). The chart references it but never creates
+    # or overwrites it, so `helm upgrade` never clobbers it.
+    enabled: true
+    existingSecretName: golink-authkey
+    keyName: golink-authkey
+  # Register as the default "go" hostname => http://go/ , https://go.bittern-puffin.ts.net
+  hostname: ""
+  # Tailnet has HTTPS (MagicDNS certs) enabled.
+  https: true
+  verbose: true
+
+# SQLite DB + tsnet state on a local-path PVC. Single-node local storage — NOT in
+# the etcd backup. golink data is tiny; back it up at the app level if it matters.
+persistence:
+  enabled: true
+  # storageClassName omitted => cluster default `local-path`.
+  size: 256Mi
+
+image:
+  repository: ghcr.io/tailscale/golink
+  # Empty tag => Chart.appVersion ("main"), a moving tag; Always re-pulls on restart.
+  tag: ""
+  pullPolicy: Always
+
+# Modest footprint on the swap-less single node.
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

@@ -1,2 +1,5 @@
 golink-*.tgz
 golink-example-values.yaml
+
+# roses deployment auth key (local only)
+deploy/roses/.authkey
